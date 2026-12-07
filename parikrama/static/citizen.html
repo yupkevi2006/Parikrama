@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parikrama: Report a garbage problem</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #e8ece6; --panel: #f6f8f4; --ink: #17302b; --muted: #55695f;
+    --line: #c3ccc2; --green: #1e5b4a; --amber: #c25e00; --red: #a8271f; --focus: #0b57d0;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); line-height: 1.5;
+         font-family: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif; }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 0 20px 64px; }
+  header { display: flex; justify-content: space-between; align-items: baseline; padding: 22px 0 14px;
+           border-bottom: 3px solid var(--ink); }
+  header b { font-weight: 800; font-size: 1.15rem; }
+  header a { color: var(--muted); font-size: 0.85rem; }
+  h1 { font-size: clamp(1.8rem, 6vw, 2.5rem); line-height: 1.12; font-weight: 800; margin: 36px 0 8px; }
+  h2 { font-size: 1.05rem; font-weight: 800; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 8px; }
+  label { display: block; font-weight: 600; font-size: 0.9rem; margin: 18px 0 5px; }
+  textarea, input[type=number] {
+    width: 100%; font: inherit; font-size: 1rem; padding: 11px 12px; background: var(--panel);
+    border: 1.5px solid var(--ink); border-radius: 0; color: var(--ink);
+  }
+  textarea { min-height: 110px; resize: vertical; }
+  .hint { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
+  button { font: inherit; font-weight: 600; padding: 12px 22px; cursor: pointer; border: 0; border-radius: 0;
+           background: var(--ink); color: var(--paper); margin-top: 18px; }
+  button:hover { background: var(--green); }
+  button:disabled { opacity: .6; cursor: wait; }
+  button.alt { background: transparent; color: var(--ink); border: 1.5px solid var(--ink); margin: 6px 8px 0 0; }
+  button.alt:hover { background: var(--ink); color: var(--paper); }
+  .out { margin-top: 24px; }
+  .done { border-top: 4px solid var(--green); padding-top: 12px; }
+  .done .big { font-size: 1.6rem; font-weight: 800; }
+  dl { margin: 12px 0 0; display: grid; grid-template-columns: 140px 1fr; gap: 5px 12px; font-size: 0.95rem; }
+  dt { color: var(--muted); } dd { margin: 0; font-weight: 600; }
+  .small { font-size: 0.85rem; color: var(--muted); margin-top: 12px; }
+  .ask { margin-top: 16px; padding: 12px 14px; border-left: 4px solid var(--amber); background: var(--panel); }
+  .ask p { margin: 0 0 4px; font-weight: 600; }
+  .err { color: var(--red); font-weight: 600; }
+  section.track { margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--line); }
+  .row { display: flex; gap: 10px; align-items: stretch; }
+  .row input { flex: 1; } .row button { margin-top: 0; }
+  ol.steps { list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 0; margin: 16px 0 0; }
+  ol.steps li { border-top: 5px solid var(--line); padding-top: 6px; font-size: 0.9rem; color: var(--muted); }
+  ol.steps li.done { border-color: var(--green); color: var(--ink); font-weight: 600; }
+  ol.steps li.now { border-color: var(--amber); color: var(--ink); font-weight: 800; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><b>Parikrama</b><a href="/supervisor">Supervisor view</a></header>
+
+  <h1>Report a garbage problem</h1>
+  <p class="sub">Tell us what is wrong and where. You can write in Hindi, Hinglish or English.</p>
+
+  <label for="text">What is the problem?</label>
+  <textarea id="text" placeholder="Example: Kachra 3 din se nahi uthaya, gali mein badbu aa rahi hai"></textarea>
+
+  <label for="ward">Ward number</label>
+  <input type="number" id="ward" min="1" max="250" placeholder="1 to 250">
+  <div class="hint">In the full app this would be filled in from your phone's location.</div>
+
+  <button id="send">Send complaint</button>
+  <div class="out" id="out" aria-live="polite"></div>
+
+  <section class="track" aria-labelledby="track-h">
+    <h2 id="track-h">Track a complaint</h2>
+    <p class="sub">Enter your complaint number to see where it stands.</p>
+    <div class="row">
+      <input type="number" id="trackid" min="1" placeholder="Complaint number" aria-label="Complaint number">
+      <button id="check">Check status</button>
+    </div>
+    <div class="out" id="trackout" aria-live="polite"></div>
+  </section>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+const when = (iso) => new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+async function api(path, opts) {
+  const r = await fetch(path, opts);
+  if (!r.ok) {
+    const j = await r.json().catch(() => ({}));
+    let msg = "Something went wrong. Please try again.";
+    if (typeof j.detail === "string") msg = j.detail;
+    else if (Array.isArray(j.detail)) msg = "Please check the form: write a few words about the problem and enter a ward from 1 to 250.";
+    throw new Error(msg);
+  }
+  return r.json();
+}
+
+function typical(h) {
+  if (h < 48) return "about " + h + (h === 1 ? " hour" : " hours");
+  if (h < 168) return "about " + Math.round(h / 24) + " days";
+  const w = Math.round(h / 168);
+  return "about " + w + (w === 1 ? " week" : " weeks");
+}
+
+function renderDone(c, target, opts = {}) {
+  target.replaceChildren();
+  const box = el("div", "done");
+  if (opts.fresh) box.append(el("div", "big", "Complaint #" + c.id + " received"));
+  else box.append(el("div", "big", "Complaint #" + c.id));
+  const dl = el("dl");
+  const rows = [["Type", c.category_label], ["Ward", String(c.ward_id)], ["Filed", when(c.filed_at)]];
+  if (c.status === "resolved") rows.push(["Resolved", when(c.resolved_at)]);
+  else rows.push(["Usual fix time", typical(c.typical_hours)]);
+  rows.forEach(([k, v]) => dl.append(el("dt", "", k), el("dd", "", v)));
+  box.append(dl);
+  if (opts.steps) {
+    const order = ["received", "assigned", "resolved"], labels = ["Received", "Crew assigned", "Resolved"];
+    const idx = order.indexOf(c.status);
+    const ol = el("ol", "steps");
+    labels.forEach((l, i) => ol.append(el("li", i < idx || c.status === "resolved" ? "done" : i === idx ? "now" : "", l)));
+    box.append(ol);
+  }
+  if (c.status !== "resolved") box.append(el("p", "small", "The usual fix time is an estimate based on past complaints in your ward. It is not a promise."));
+  if (opts.fresh) box.append(el("p", "small", "Keep your complaint number. You can use it below to check progress."));
+  target.append(box);
+
+  if (opts.fresh && c.needs_confirmation && c.options) {
+    const ask = el("div", "ask");
+    ask.append(el("p", "", "We are not sure what this is about. Which fits best?"));
+    c.options.forEach(o => {
+      const b = el("button", "alt", o.label);
+      b.addEventListener("click", async () => {
+        try {
+          const upd = await api("/api/complaints/" + c.id + "/confirm-category", {
+            method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ category: o.category })
+          });
+          renderDone(upd, target, { fresh: true });
+        } catch (e) { target.append(el("p", "err", e.message)); }
+      });
+      ask.append(b);
+    });
+    target.append(ask);
+  }
+}
+
+$("send").addEventListener("click", async () => {
+  const out = $("out"), btn = $("send");
+  const text = $("text").value.trim(), ward = $("ward").value;
+  if (text.length < 3 || !ward) { out.replaceChildren(el("p", "err", "Write a few words about the problem and enter your ward number.")); return; }
+  btn.disabled = true; out.replaceChildren(el("p", "small", "Sending"));
+  try {
+    const c = await api("/api/submit", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, ward_id: +ward }) });
+    renderDone(c, out, { fresh: true });
+    $("trackid").value = c.id; $("text").value = "";
+  } catch (e) { out.replaceChildren(el("p", "err", e.message)); }
+  btn.disabled = false;
+});
+
+$("check").addEventListener("click", async () => {
+  const out = $("trackout"), id = $("trackid").value;
+  if (!id) { out.replaceChildren(el("p", "err", "Enter your complaint number.")); return; }
+  try { renderDone(await api("/api/complaints/" + id + "/status"), out, { steps: true }); }
+  catch (e) { out.replaceChildren(el("p", "err", e.message)); }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parikrama: Complaint Intelligence</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #e8ece6;
+    --panel: #f6f8f4;
+    --ink: #17302b;
+    --muted: #55695f;
+    --line: #c3ccc2;
+    --green: #1e5b4a;
+    --amber: #c25e00;
+    --red: #a8271f;
+    --focus: #0b57d0;
+  }
+  * { box-sizing: border-box; }
+  html { font-size: 16px; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font-family: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    line-height: 1.5; font-variant-numeric: tabular-nums;
+  }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px 64px; }
+
+  header { display: flex; justify-content: space-between; align-items: baseline; gap: 16px;
+           flex-wrap: wrap; padding: 22px 0 14px; border-bottom: 3px solid var(--ink); }
+  header h1 { margin: 0; font-size: 1.15rem; font-weight: 800; letter-spacing: 0.01em; }
+  header h1 span { font-weight: 400; color: var(--muted); margin-left: 8px; }
+  #asof { font-size: 0.875rem; color: var(--muted); }
+
+  section { padding-top: 36px; }
+  h2 { margin: 0 0 4px; font-size: 1.05rem; font-weight: 800; }
+  .sub { margin: 0 0 16px; color: var(--muted); font-size: 0.9rem; max-width: 62ch; }
+
+  /* hero */
+  .hero h2 { font-size: clamp(1.7rem, 4.2vw, 2.7rem); line-height: 1.12; max-width: 20ch;
+             font-weight: 800; margin-bottom: 10px; }
+  .hero .sub { font-size: 1rem; }
+  .toggle { display: inline-flex; align-items: center; gap: 8px; margin: 4px 0 18px;
+            font-size: 0.9rem; font-weight: 600; cursor: pointer; }
+  .toggle input { width: 18px; height: 18px; accent-color: var(--amber); }
+  .bars { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+  .bars li { display: grid; grid-template-columns: 92px 1fr 215px; gap: 12px; align-items: center;
+             padding: 7px 0; border-bottom: 1px solid var(--line); }
+  .bars .ward { font-weight: 600; white-space: nowrap; }
+  .bars .val { white-space: nowrap; }
+  @media (max-width: 640px) { .bars li { grid-template-columns: 80px 1fr 44px; } .bars .extra { display: none; } }
+  .track { background: #d9e0d7; height: 14px; }
+  .fill { height: 100%; background: var(--green); transition: width .35s ease; }
+  .fill.top { background: var(--amber); }
+  .bars .val { text-align: right; font-size: 0.875rem; color: var(--muted); }
+  .bars .val b { color: var(--ink); font-weight: 600; }
+  .key { font-size: 0.8rem; color: var(--muted); margin-top: 8px; }
+  .key i { display: inline-block; width: 10px; height: 10px; background: var(--amber); margin-right: 5px; }
+
+  /* two-col */
+  .cols { display: grid; grid-template-columns: 5fr 7fr; gap: 40px; }
+  @media (max-width: 860px) { .cols { grid-template-columns: 1fr; gap: 0; } }
+  table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+  th { text-align: left; font-weight: 600; color: var(--muted); font-size: 0.8rem;
+       padding: 6px 8px 6px 0; border-bottom: 2px solid var(--ink); }
+  td { padding: 8px 8px 8px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  td.num, th.num { text-align: right; padding-right: 0; }
+  tr.flag td:first-child { border-left: 4px solid var(--red); padding-left: 8px; font-weight: 600; }
+  tr.flag td.rate { color: var(--red); font-weight: 600; }
+  .note { font-size: 0.8rem; color: var(--muted); margin-top: 10px; max-width: 60ch; }
+
+  .q { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--ink); }
+  .q li { display: grid; grid-template-columns: 62px 1fr; gap: 12px; padding: 9px 0;
+          border-bottom: 1px solid var(--line); }
+  .pct { font-weight: 800; font-size: 1.1rem; }
+  .pct.high { color: var(--red); } .pct.medium { color: var(--amber); }
+  .q .t { font-size: 0.92rem; }
+  .q .m { font-size: 0.8rem; color: var(--muted); }
+
+  /* form */
+  .form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; }
+  @media (max-width: 860px) { .form { grid-template-columns: 1fr; gap: 24px; } }
+  label { display: block; font-weight: 600; font-size: 0.875rem; margin: 12px 0 4px; }
+  input[type=number], textarea {
+    width: 100%; font: inherit; padding: 9px 10px; background: var(--panel);
+    border: 1.5px solid var(--ink); border-radius: 0; color: var(--ink);
+  }
+  textarea { min-height: 88px; resize: vertical; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  button {
+    margin-top: 16px; font: inherit; font-weight: 600; padding: 10px 20px; cursor: pointer;
+    background: var(--ink); color: var(--paper); border: 0; border-radius: 0;
+  }
+  button:hover { background: var(--green); }
+  .result { border-top: 2px solid var(--ink); padding-top: 12px; min-height: 120px; }
+  .result .empty { color: var(--muted); font-size: 0.92rem; }
+  .big { font-size: 2.4rem; font-weight: 800; line-height: 1.1; }
+  .big.high { color: var(--red); } .big.medium { color: var(--amber); } .big.low { color: var(--green); }
+  .result dl { margin: 14px 0 0; display: grid; grid-template-columns: 130px 1fr; gap: 4px 12px; font-size: 0.9rem; }
+  .result dt { color: var(--muted); } .result dd { margin: 0; font-weight: 600; }
+  .warn { margin-top: 12px; padding: 8px 10px; border-left: 4px solid var(--amber); background: var(--panel); font-size: 0.875rem; }
+
+  footer { margin-top: 48px; padding-top: 14px; border-top: 1px solid var(--line);
+           font-size: 0.8rem; color: var(--muted); }
+  .err { color: var(--red); font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Parikrama <span>Complaint Intelligence Engine</span></h1>
+    <div id="asof">Loading</div>
+  </header>
+
+  <section class="hero" aria-labelledby="hero-h">
+    <h2 id="hero-h">Loading the forecast</h2>
+    <p class="sub" id="hero-sub"></p>
+    <label class="toggle"><input type="checkbox" id="fest"> Simulate a festival week (for example Diwali)</label>
+    <ol class="bars" id="bars"></ol>
+    <div class="key"><i></i>Top five wards to send crews to first</div>
+  </section>
+
+  <section>
+    <div class="cols">
+      <div>
+        <h2>Contractors to review</h2>
+        <p class="sub">Share of complaints that missed the 24-hour deadline, compared with the city average.</p>
+        <table aria-label="Contractor breach rates">
+          <thead><tr><th>Contractor</th><th class="num">Complaints</th><th class="num">Missed SLA</th><th class="num">Median hours</th></tr></thead>
+          <tbody id="contractors"></tbody>
+        </table>
+        <p class="note" id="contractor-note"></p>
+      </div>
+      <div>
+        <h2>Complaints likely to miss the 24-hour deadline</h2>
+        <p class="sub" id="queue-sub">Ranked by the SLA-risk model so supervisors can step in first.</p>
+        <ol class="q" id="queue"></ol>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="check-h">
+    <h2 id="check-h">Check a new complaint</h2>
+    <p class="sub">Paste a complaint in Hindi, Hinglish or English. The engine sorts it into a category and estimates the chance it misses the deadline.</p>
+    <div class="form">
+      <div>
+        <label for="text">Complaint text</label>
+        <textarea id="text">Kachra 3 din se nahi uthaya, gali mein badbu aa rahi hai</textarea>
+        <div class="row2">
+          <div><label for="ward">Ward number (1 to 250)</label><input type="number" id="ward" min="1" max="250" value="42"></div>
+          <div><label for="hour">Hour filed (0 to 23)</label><input type="number" id="hour" min="0" max="23" value="10"></div>
+        </div>
+        <label class="toggle"><input type="checkbox" id="cfest"> Assume a festival week</label><br>
+        <button id="go">Check complaint</button>
+      </div>
+      <div class="result" id="result" aria-live="polite"><p class="empty">Results appear here.</p></div>
+    </div>
+  </section>
+
+  <footer id="foot"></footer>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+const pct = (x) => Math.round(x * 100) + "%";
+const fmtDate = (s) => new Date(s + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+async function api(path, opts) {
+  const r = await fetch(path, opts);
+  if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(typeof j.detail === "string" ? j.detail : "Request failed (" + r.status + ")"); }
+  return r.json();
+}
+
+async function loadSummary() {
+  const s = await api("/api/summary");
+  $("asof").textContent = "Data through " + fmtDate(s.as_of) + ". Forecast for " + fmtDate(s.forecast_for) + ".";
+  const m = s.metrics;
+  $("foot").textContent = "Demo runs on synthetic data (" + s.complaints.toLocaleString("en-IN") + " complaints, " + s.wards +
+    " wards). SLA model: top 10% of ranked complaints contain " + pct(m.sla.top10_breach_rate) + " real breaches against a " + pct(m.sla.base_rate) +
+    " base rate. Hotspot model: the predicted top 20 wards capture " + pct(m.hotspot.top20_capture) + " of complaints against " + pct(m.hotspot.random20_capture) +
+    " for a random 20. Category model: " + Math.round(m.nlp.holdout_accuracy * m.nlp.holdout_size) + " of " + m.nlp.holdout_size + " unseen test phrasings correct.";
+}
+
+async function loadHotspots() {
+  const fest = $("fest").checked;
+  const h = await api("/api/hotspots?top=15&festival=" + fest);
+  const top3 = h.wards.slice(0, 3).map(w => w.ward_id);
+  $("hero-h").textContent = "Send crews to wards " + top3[0] + ", " + top3[1] + " and " + top3[2] + " first.";
+  $("hero-sub").textContent = "Expect about " + Math.round(h.city_total) + " complaints across the city on " + fmtDate(h.date) +
+    (fest ? ", with festival demand included" : "") + ". The 20 busiest wards will hold " + pct(h.top20_share) + " of them.";
+  const max = h.wards[0].forecast;
+  const ul = $("bars"); ul.replaceChildren();
+  h.wards.forEach((w, i) => {
+    const li = el("li");
+    li.append(el("span", "ward", "Ward " + w.ward_id));
+    const track = el("div", "track"); const fill = el("div", "fill" + (i < 5 ? " top" : ""));
+    fill.style.width = (w.forecast / max * 100) + "%"; track.append(fill); li.append(track);
+    const v = el("span", "val"); const b = el("b", "", w.forecast.toFixed(1)); v.append(b, el("span", "extra", " complaints, contractor " + w.contractor_id));
+    li.append(v); ul.append(li);
+  });
+}
+
+async function loadInsights() {
+  const d = await api("/api/insights");
+  const tb = $("contractors"); tb.replaceChildren();
+  d.contractors.slice(0, 8).forEach(c => {
+    const tr = el("tr", c.flagged ? "flag" : "");
+    tr.append(el("td", "", "Contractor " + c.contractor_id));
+    tr.append(el("td", "num", c.complaints.toLocaleString("en-IN")));
+    tr.append(el("td", "num rate", pct(c.breach_rate)));
+    tr.append(el("td", "num", c.median_hours.toFixed(1)));
+    tb.append(tr);
+  });
+  const n = d.contractors.filter(c => c.flagged).length;
+  $("contractor-note").textContent = "City average: " + pct(d.overall_breach_rate) + ". " + n +
+    " contractor" + (n === 1 ? "" : "s") + " flagged in red: significantly above average (binomial test, p below 0.001) and at least 1.5 times the city rate. " +
+    "Festival weeks bring " + d.festival_lift + " times the usual daily complaints.";
+}
+
+async function loadQueue() {
+  const d = await api("/api/at-risk?top=10");
+  $("queue-sub").textContent = "Demo queue: complaints filed on " + fmtDate(d.queue_date) + ", ranked by the SLA-risk model so supervisors can step in first.";
+  const ol = $("queue"); ol.replaceChildren();
+  d.rows.forEach(r => {
+    const li = el("li");
+    li.append(el("div", "pct " + r.risk, pct(r.breach_probability)));
+    const box = el("div");
+    box.append(el("div", "t", r.text));
+    box.append(el("div", "m", "Ward " + r.ward_id + ", contractor " + r.contractor_id + ", " + r.category.replace("_", " ") + ", filed " + r.filed_at));
+    li.append(box); ol.append(li);
+  });
+}
+
+async function check() {
+  const out = $("result"); out.replaceChildren(el("p", "empty", "Checking"));
+  try {
+    const r = await api("/api/complaint", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ward_id: +$("ward").value, text: $("text").value, hour: +$("hour").value, festival: $("cfest").checked })
+    });
+    out.replaceChildren();
+    out.append(el("div", "big " + r.risk, pct(r.breach_probability)));
+    out.append(el("div", "", "chance of missing the 24-hour deadline (" + r.risk + " risk)"));
+    const dl = el("dl");
+    [["Category", r.category.replace("_", " ") + " (" + pct(r.category_confidence) + " sure)"],
+     ["Contractor", "Contractor " + r.contractor_id],
+     ["Assumes", "Load forecast for " + fmtDate(r.assumed_for) + (r.festival_simulated ? ", festival week" : "")]
+    ].forEach(([k, v]) => { dl.append(el("dt", "", k), el("dd", "", v)); });
+    out.append(dl);
+    if (r.needs_review) out.append(el("div", "warn", "The engine is not confident about this category. Have a person confirm it before routing."));
+  } catch (e) { out.replaceChildren(el("p", "err", e.message)); }
+}
+
+$("fest").addEventListener("change", () => loadHotspots().catch(showErr));
+$("go").addEventListener("click", check);
+function showErr(e) { $("hero-h").textContent = "Could not load data"; $("hero-sub").textContent = e.message + ". Is the server running and are the models trained?"; }
+Promise.all([loadSummary(), loadHotspots(), loadInsights(), loadQueue()]).catch(showErr);
+</script>
+</body>
+</html>

@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parikrama: Supervisor view</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #e8ece6; --panel: #f6f8f4; --ink: #17302b; --muted: #55695f;
+    --line: #c3ccc2; --green: #1e5b4a; --amber: #c25e00; --red: #a8271f; --focus: #0b57d0;
+  }
+  * { box-sizing: border-box; }
+  html { font-size: 16px; }
+  body { margin: 0; background: var(--paper); color: var(--ink); line-height: 1.5;
+         font-family: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif; font-variant-numeric: tabular-nums; }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px 64px; }
+  header { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap;
+           padding: 22px 0 14px; border-bottom: 3px solid var(--ink); }
+  header h1 { margin: 0; font-size: 1.15rem; font-weight: 800; }
+  header h1 span { font-weight: 400; color: var(--muted); margin-left: 8px; }
+  header .right { font-size: 0.875rem; color: var(--muted); }
+  header a { color: var(--ink); font-weight: 600; margin-right: 14px; }
+  section { padding-top: 36px; }
+  h2 { margin: 0 0 4px; font-size: 1.05rem; font-weight: 800; }
+  .sub { margin: 0 0 16px; color: var(--muted); font-size: 0.9rem; max-width: 62ch; }
+
+  .hero h2 { font-size: clamp(1.7rem, 4.2vw, 2.7rem); line-height: 1.12; max-width: 20ch; font-weight: 800; margin-bottom: 10px; }
+  .hero .sub { font-size: 1rem; }
+  .toggle { display: inline-flex; align-items: center; gap: 8px; margin: 4px 0 18px; font-size: 0.9rem; font-weight: 600; cursor: pointer; }
+  .toggle input { width: 18px; height: 18px; accent-color: var(--amber); }
+  .bars { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+  .bars li { display: grid; grid-template-columns: 92px 1fr 215px; gap: 12px; align-items: center;
+             padding: 7px 0; border-bottom: 1px solid var(--line); }
+  .bars .ward { font-weight: 600; white-space: nowrap; }
+  .bars .val { text-align: right; font-size: 0.875rem; color: var(--muted); white-space: nowrap; }
+  .bars .val b { color: var(--ink); font-weight: 600; }
+  @media (max-width: 640px) { .bars li { grid-template-columns: 80px 1fr 44px; } .bars .extra { display: none; } }
+  .track { background: #d9e0d7; height: 14px; }
+  .fill { height: 100%; background: var(--green); transition: width .35s ease; }
+  .fill.top { background: var(--amber); }
+  .key { font-size: 0.8rem; color: var(--muted); margin-top: 8px; }
+  .key i { display: inline-block; width: 10px; height: 10px; background: var(--amber); margin-right: 5px; }
+
+  .cols { display: grid; grid-template-columns: 5fr 7fr; gap: 40px; }
+  @media (max-width: 860px) { .cols { grid-template-columns: 1fr; gap: 36px; } }
+  table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+  th { text-align: left; font-weight: 600; color: var(--muted); font-size: 0.8rem; padding: 6px 8px 6px 0; border-bottom: 2px solid var(--ink); }
+  td { padding: 8px 8px 8px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  td.num, th.num { text-align: right; padding-right: 0; }
+  tr.flag td:first-child { border-left: 4px solid var(--red); padding-left: 8px; font-weight: 600; }
+  tr.flag td.rate { color: var(--red); font-weight: 600; }
+  .note { font-size: 0.8rem; color: var(--muted); margin-top: 10px; max-width: 60ch; }
+
+  /* live queue */
+  .qhead { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin-bottom: 10px; }
+  .qhead .count { font-weight: 600; font-size: 0.9rem; margin-right: auto; }
+  button { font: inherit; font-weight: 600; cursor: pointer; border-radius: 0; }
+  button.main { margin-top: 16px; padding: 10px 20px; background: var(--ink); color: var(--paper); border: 0; }
+  button.main:hover { background: var(--green); }
+  button.mini { margin: 0; padding: 4px 10px; font-size: 0.8rem; background: transparent; color: var(--ink); border: 1.5px solid var(--ink); }
+  button.mini:hover { background: var(--ink); color: var(--paper); }
+  .q { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--ink); }
+  .q > li { display: grid; grid-template-columns: 58px 1fr; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .pct { font-weight: 800; font-size: 1.1rem; }
+  .pct.high { color: var(--red); } .pct.medium { color: var(--amber); }
+  .q .t { font-size: 0.92rem; }
+  .q .m { font-size: 0.8rem; color: var(--muted); }
+  .badge { color: var(--amber); font-weight: 600; }
+  .acts { margin-top: 6px; display: flex; gap: 8px; flex-wrap: wrap; }
+  details { margin-top: 6px; font-size: 0.85rem; }
+  summary { cursor: pointer; color: var(--muted); }
+  .prow { display: grid; grid-template-columns: 120px 1fr 44px; gap: 10px; align-items: center; padding: 3px 0; font-size: 0.85rem; }
+  .prow .pval { text-align: right; font-weight: 600; }
+  .empty { padding: 14px 0; color: var(--muted); font-size: 0.92rem; }
+
+  /* test panel */
+  .form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; }
+  @media (max-width: 860px) { .form { grid-template-columns: 1fr; gap: 24px; } }
+  label { display: block; font-weight: 600; font-size: 0.875rem; margin: 12px 0 4px; }
+  input[type=number], textarea { width: 100%; font: inherit; padding: 9px 10px; background: var(--panel);
+    border: 1.5px solid var(--ink); border-radius: 0; color: var(--ink); }
+  textarea { min-height: 88px; resize: vertical; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .result { border-top: 2px solid var(--ink); padding-top: 12px; min-height: 120px; }
+  .result .emptyp { color: var(--muted); font-size: 0.92rem; }
+  .big { font-size: 2.4rem; font-weight: 800; line-height: 1.1; }
+  .big.high { color: var(--red); } .big.medium { color: var(--amber); } .big.low { color: var(--green); }
+  .result dl { margin: 14px 0 0; display: grid; grid-template-columns: 130px 1fr; gap: 4px 12px; font-size: 0.9rem; }
+  .result dt { color: var(--muted); } .result dd { margin: 0; font-weight: 600; }
+  .ptitle { margin-top: 18px; font-weight: 600; font-size: 0.875rem; }
+  .warn { margin-top: 12px; padding: 8px 10px; border-left: 4px solid var(--amber); background: var(--panel); font-size: 0.875rem; }
+  footer { margin-top: 48px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 0.8rem; color: var(--muted); }
+  .err { color: var(--red); font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Parikrama <span>Supervisor view</span></h1>
+    <div class="right"><a href="/">Citizen page</a><span id="asof">Loading</span></div>
+  </header>
+
+  <section class="hero" aria-labelledby="hero-h">
+    <h2 id="hero-h">Loading the forecast</h2>
+    <p class="sub" id="hero-sub"></p>
+    <label class="toggle"><input type="checkbox" id="fest"> Simulate a festival week (for example Diwali)</label>
+    <ol class="bars" id="bars"></ol>
+    <div class="key"><i></i>Top five wards to send crews to first</div>
+  </section>
+
+  <section>
+    <div class="cols">
+      <div>
+        <h2>Contractors to review</h2>
+        <p class="sub">Share of complaints that missed the 21-day deadline, compared with the city average.</p>
+        <table aria-label="Contractor breach rates">
+          <thead><tr><th>Contractor</th><th class="num">Complaints</th><th class="num">Missed SLA</th><th class="num">Median hours</th></tr></thead>
+          <tbody id="contractors"></tbody>
+        </table>
+        <p class="note" id="contractor-note"></p>
+      </div>
+      <div>
+        <h2>Live complaint queue</h2>
+        <p class="sub">Complaints filed on the citizen page appear here, riskiest first. Open "Category probabilities" to see how sure the engine is.</p>
+        <div class="qhead">
+          <span class="count" id="qcount"></span>
+          <button class="mini" id="seed">Load demo complaints</button>
+          <button class="mini" id="clear">Clear all</button>
+        </div>
+        <ol class="q" id="queue"></ol>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="check-h">
+    <h2 id="check-h">Test panel</h2>
+    <p class="sub">Try any complaint without saving it. You see the category probabilities and the breach risk that citizens never see.</p>
+    <div class="form">
+      <div>
+        <label for="text">Complaint text</label>
+        <textarea id="text">Kachra 3 din se nahi uthaya, gali mein badbu aa rahi hai</textarea>
+        <div class="row2">
+          <div><label for="ward">Ward number (1 to 250)</label><input type="number" id="ward" min="1" max="250" value="42"></div>
+          <div><label for="hour">Hour filed (0 to 23, 21-day clock)</label><input type="number" id="hour" min="0" max="23" value="10"></div>
+        </div>
+        <label class="toggle"><input type="checkbox" id="cfest"> Assume a festival week</label><br>
+        <button class="main" id="go">Check complaint</button>
+      </div>
+      <div class="result" id="result" aria-live="polite"><p class="emptyp">Results appear here.</p></div>
+    </div>
+  </section>
+
+  <footer id="foot"></footer>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+const pct = (x) => Math.round(x * 100) + "%";
+const fmtDate = (s) => new Date(s + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+const nice = (c) => c.replace(/_/g, " ");
+async function api(path, opts) {
+  const r = await fetch(path, opts);
+  if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(typeof j.detail === "string" ? j.detail : "Request failed (" + r.status + ")"); }
+  return r.json();
+}
+function ago(min) { return min < 60 ? min + " min ago" : Math.round(min / 60) + " h ago"; }
+function probBars(parent, probs) {
+  probs.forEach((p, i) => {
+    const row = el("div", "prow");
+    row.append(el("span", "", nice(p.category)));
+    const t = el("div", "track"), f = el("div", "fill" + (i === 0 ? " top" : ""));
+    f.style.width = (p.probability * 100) + "%"; t.append(f); row.append(t);
+    row.append(el("span", "pval", pct(p.probability)));
+    parent.append(row);
+  });
+}
+
+async function loadSummary() {
+  const s = await api("/api/summary");
+  $("asof").textContent = "Data through " + fmtDate(s.as_of) + ". Forecast for " + fmtDate(s.forecast_for) + ".";
+  const m = s.metrics;
+  $("foot").textContent = "Demo runs on synthetic data (" + s.complaints.toLocaleString("en-IN") + " complaints, " + s.wards +
+    " wards). SLA model: top 10% of ranked complaints contain " + pct(m.sla.top10_breach_rate) + " real breaches against a " + pct(m.sla.base_rate) +
+    " base rate. Hotspot model: the predicted top 20 wards capture " + pct(m.hotspot.top20_capture) + " of complaints against " + pct(m.hotspot.random20_capture) +
+    " for a random 20. Category model: " + Math.round(m.nlp.holdout_accuracy * m.nlp.holdout_size) + " of " + m.nlp.holdout_size + " unseen test phrasings correct.";
+}
+
+async function loadHotspots() {
+  const fest = $("fest").checked;
+  const h = await api("/api/hotspots?top=15&festival=" + fest);
+  const t = h.wards.slice(0, 3).map(w => w.ward_id);
+  $("hero-h").textContent = "Send crews to wards " + t[0] + ", " + t[1] + " and " + t[2] + " first.";
+  $("hero-sub").textContent = "Expect about " + Math.round(h.city_total) + " complaints across the city on " + fmtDate(h.date) +
+    (fest ? ", with festival demand included" : "") + ". The 20 busiest wards will hold " + pct(h.top20_share) + " of them.";
+  const max = h.wards[0].forecast, ul = $("bars"); ul.replaceChildren();
+  h.wards.forEach((w, i) => {
+    const li = el("li");
+    li.append(el("span", "ward", "Ward " + w.ward_id));
+    const track = el("div", "track"), fill = el("div", "fill" + (i < 5 ? " top" : ""));
+    fill.style.width = (w.forecast / max * 100) + "%"; track.append(fill); li.append(track);
+    const v = el("span", "val"); v.append(el("b", "", w.forecast.toFixed(1)), el("span", "extra", " complaints, contractor " + w.contractor_id));
+    li.append(v); ul.append(li);
+  });
+}
+
+async function loadInsights() {
+  const d = await api("/api/insights"), tb = $("contractors"); tb.replaceChildren();
+  d.contractors.slice(0, 8).forEach(c => {
+    const tr = el("tr", c.flagged ? "flag" : "");
+    tr.append(el("td", "", "Contractor " + c.contractor_id), el("td", "num", c.complaints.toLocaleString("en-IN")),
+              el("td", "num rate", pct(c.breach_rate)), el("td", "num", c.median_hours.toFixed(1)));
+    tb.append(tr);
+  });
+  const n = d.contractors.filter(c => c.flagged).length;
+  $("contractor-note").textContent = "City average: " + pct(d.overall_breach_rate) + ". " + n + " contractor" + (n === 1 ? "" : "s") +
+    " flagged in red: significantly above average (binomial test, p below 0.001) and at least 1.5 times the city rate. Festival weeks bring " +
+    d.festival_lift + " times the usual daily complaints.";
+}
+
+/* ---- live queue ---- */
+const openDetails = new Set();
+async function loadQueue() {
+  const d = await api("/api/queue?top=15");
+  $("qcount").textContent = d.open + " open, " + d.resolved + " resolved";
+  const ol = $("queue"); ol.replaceChildren();
+  if (!d.rows.length) {
+    const li = el("li", "empty");
+    li.style.display = "block";
+    li.append("No open complaints. File one on the ");
+    const a = el("a", "", "citizen page"); a.href = "/"; li.append(a, " or choose Load demo complaints.");
+    ol.append(li); return;
+  }
+  d.rows.forEach(r => {
+    const li = el("li");
+    li.append(el("div", "pct " + r.risk, pct(r.breach_probability)));
+    const box = el("div");
+    box.append(el("div", "t", r.text));
+    const m = el("div", "m");
+    m.append("#" + r.id + ", ward " + r.ward_id + ", contractor " + r.contractor_id + ", " + nice(r.category) + ", " + ago(r.age_minutes) + ", " + r.status + " ");
+    if (r.needs_review) m.append(el("span", "badge", "category unconfirmed"));
+    box.append(m);
+    const acts = el("div", "acts");
+    if (r.status === "received") { const b = el("button", "mini", "Assign crew"); b.addEventListener("click", () => act(r.id, "assign")); acts.append(b); }
+    const rb = el("button", "mini", "Mark resolved"); rb.addEventListener("click", () => act(r.id, "resolve")); acts.append(rb);
+    box.append(acts);
+    const det = el("details"); det.append(el("summary", "", "Category probabilities"));
+    probBars(det, r.probs);
+    det.open = openDetails.has(r.id);
+    det.addEventListener("toggle", () => det.open ? openDetails.add(r.id) : openDetails.delete(r.id));
+    box.append(det);
+    li.append(box); ol.append(li);
+  });
+}
+async function act(id, what) { try { await api("/api/complaints/" + id + "/" + what, { method: "POST" }); await loadQueue(); } catch (e) { alert(e.message); } }
+$("seed").addEventListener("click", async () => { await api("/api/demo/seed", { method: "POST" }); loadQueue(); });
+$("clear").addEventListener("click", async () => { if (confirm("Delete all saved complaints?")) { await api("/api/demo/clear", { method: "POST" }); openDetails.clear(); loadQueue(); } });
+
+/* ---- test panel ---- */
+async function check() {
+  const out = $("result"); out.replaceChildren(el("p", "emptyp", "Checking"));
+  try {
+    const r = await api("/api/complaint", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ward_id: +$("ward").value, text: $("text").value, hour: +$("hour").value, festival: $("cfest").checked }) });
+    out.replaceChildren();
+    out.append(el("div", "big " + r.risk, pct(r.breach_probability)));
+    out.append(el("div", "", "chance of missing the 21-day deadline (" + r.risk + " risk)"));
+    const dl = el("dl");
+    [["Category", nice(r.category) + " (" + pct(r.category_confidence) + " sure)"], ["Contractor", "Contractor " + r.contractor_id],
+     ["Assumes", "Load forecast for " + fmtDate(r.assumed_for) + (r.festival_simulated ? ", festival week" : "")]
+    ].forEach(([k, v]) => dl.append(el("dt", "", k), el("dd", "", v)));
+    out.append(dl);
+    out.append(el("div", "ptitle", "Category probabilities"));
+    probBars(out, r.category_probabilities);
+    if (r.needs_review) out.append(el("div", "warn", "The engine is not confident about this category. A citizen would be asked to confirm it."));
+  } catch (e) { out.replaceChildren(el("p", "err", e.message)); }
+}
+$("go").addEventListener("click", check);
+$("fest").addEventListener("change", () => loadHotspots().catch(showErr));
+function showErr(e) { $("hero-h").textContent = "Could not load data"; $("hero-sub").textContent = e.message + ". Is the server running and are the models trained?"; }
+Promise.all([loadSummary(), loadHotspots(), loadInsights(), loadQueue()]).catch(showErr);
+setInterval(() => loadQueue().catch(() => {}), 8000);
+</script>
+</body>
+</html>
